@@ -1,492 +1,380 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-void main() => runApp(const MyApp());
+// ============================================================================
+// CUSTOMIZATION ZONE: BULLSEYE SETUP
+// ============================================================================
+const String appTitle = 'BullsEye';
+const String itemNoun = 'Goal';
+const String inputHintText = 'Enter a new study target...';
+const IconData itemIcon = Icons.flag_outlined;
+const Color themeColor = Color(0xFF64748B); // Slate Grey
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+final List<String> defaultStarterItems = [
+  'Score 90+ in Physics Midterm',
+  'Complete 30 Math Olympiad problems',
+];
+
+// ============================================================================
+// MAIN APP CODE
+// ============================================================================
+void main() {
+  runApp(const MaterialApp(
+    debugShowCheckedModeBanner: false,
+    home: TeamCrudScreen(),
+  ));
+}
+
+class TeamCrudScreen extends StatefulWidget {
+  const TeamCrudScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'BullsEye Task Tracker',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        scaffoldBackgroundColor: const Color(0xFFF0F0F0),
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF0055FF),
-          primary: const Color(0xFF0055FF),
-        ),
-      ),
-      home: const LoginScreen(),
-    );
-  }
+  State<TeamCrudScreen> createState() => _TeamCrudScreenState();
 }
 
-class Task {
-  final String id;
-  final String title;
-  final String description;
-  final String deadline;
-  bool isCompleted;
+class _TeamCrudScreenState extends State<TeamCrudScreen> {
+  String _userName = 'Guest';
+  List<String> _items = [];
 
-  Task({
-    required this.id,
-    required this.title,
-    required this.description,
-    required this.deadline,
-    this.isCompleted = false,
-  });
-}
+  final TextEditingController _itemInputController = TextEditingController();
+  final TextEditingController _nameInputController = TextEditingController();
 
-class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
-
-  @override
-  State<LoginScreen> createState() => _LoginScreenState();
-}
-
-class _LoginScreenState extends State<LoginScreen> {
-  final _formKey = GlobalKey<FormState>();
-  
-  late final TextEditingController _nameController;
-  late final TextEditingController _emailController;
-  late final TextEditingController _passwordController;
-  bool _isPasswordObscured = true;
+  static const String _userNameKey = 'user_name';
+  static const String _itemsKey = 'team_items_list';
 
   @override
   void initState() {
     super.initState();
-    _nameController = TextEditingController();
-    _emailController = TextEditingController();
-    _passwordController = TextEditingController();
+    _loadAllSavedData();
   }
 
-  @override
-  void dispose() {
-    _nameController.dispose();
-    _emailController.dispose();
-    _passwordController.dispose();
-    super.dispose();
-  }
+  Future<void> _loadAllSavedData() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final String savedName = prefs.getString(_userNameKey) ?? 'Guest';
+      final List<String>? savedItems = prefs.getStringList(_itemsKey);
 
-  InputDecoration _blockyInputDecoration(String label, IconData icon, {Widget? suffixIcon}) {
-    return InputDecoration(
-      labelText: label,
-      labelStyle: const TextStyle(color: Colors.black87, fontWeight: FontWeight.bold),
-      prefixIcon: Icon(icon, color: Colors.black),
-      suffixIcon: suffixIcon,
-      filled: true,
-      fillColor: Colors.white,
-      enabledBorder: const OutlineInputBorder(borderSide: BorderSide.none),
-      focusedBorder: const OutlineInputBorder(borderSide: BorderSide.none),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFE2E8F0),
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24.0),
-            child: Form(
-              key: _formKey,
-              child: Column(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(20),
-                    color: const Color(0xFFFFCC00),
-                    child: const Icon(Icons.task_alt, size: 64, color: Colors.black),
-                  ),
-                  const SizedBox(height: 20),
-                  const Text(
-                    'BULLSEYE',
-                    style: TextStyle(
-                      fontSize: 36,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 2.0,
-                    ),
-                  ),
-                  const SizedBox(height: 32),
-                  TextFormField(
-                    controller: _nameController,
-                    decoration: _blockyInputDecoration('Nama Lengkap', Icons.person_outline),
-                    validator: (v) => (v == null || v.trim().isEmpty) ? 'Nama tidak boleh kosong' : null,
-                  ),
-                  const SizedBox(height: 16),
-                  TextFormField(
-                    controller: _emailController,
-                    decoration: _blockyInputDecoration('Email / Username', Icons.email_outlined),
-                    validator: (v) => (v == null || v.trim().isEmpty) ? 'Email wajib diisi' : null,
-                  ),
-                  const SizedBox(height: 16),
-                  TextFormField(
-                    controller: _passwordController,
-                    obscureText: _isPasswordObscured,
-                    decoration: _blockyInputDecoration(
-                      'Password',
-                      Icons.lock_outline,
-                      suffixIcon: IconButton(
-                        icon: Icon(_isPasswordObscured ? Icons.visibility_off : Icons.visibility),
-                        onPressed: () {
-                          setState(() => _isPasswordObscured = !_isPasswordObscured);
-                        },
-                      ),
-                    ),
-                    validator: (v) => (v == null || v.length < 6) ? 'Password minimal 6 karakter' : null,
-                  ),
-                  const SizedBox(height: 28),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 54,
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF0055FF),
-                        foregroundColor: Colors.white,
-                        shape: const RoundedRectangleBorder(),
-                      ),
-                      onPressed: () {
-                        if (_formKey.currentState!.validate()) {
-                          Navigator.pushReplacement(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => MenuScreen(
-                                userName: _nameController.text.trim(),
-                                userPassword: _passwordController.text,
-                              ),
-                            ),
-                          );
-                        }
-                      },
-                      child: const Text('MASUK', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class MenuScreen extends StatefulWidget {
-  final String userName;
-  final String userPassword;
-
-  const MenuScreen({
-    super.key,
-    required this.userName,
-    required this.userPassword,
-  });
-
-  @override
-  State<MenuScreen> createState() => _MenuScreenState();
-}
-
-class _MenuScreenState extends State<MenuScreen> {
-  final List<Task> _tasks = [
-    Task(
-      id: '1',
-      title: 'Sprint 2: Navigation & Multi-Screen App',
-      description: 'Implement routing and parameter passing.',
-      deadline: '11:59 PM',
-    ),
-  ];
-
-  void _addNewTask(Task newTask) {
-    setState(() {
-      _tasks.add(newTask);
-    });
-  }
-
-  void _markTaskCompleted(String taskId) {
-    setState(() {
-      final index = _tasks.indexWhere((t) => t.id == taskId);
-      if (index != -1) {
-        _tasks[index].isCompleted = true;
-      }
-    });
-  }
-
-  Future<void> _openAddTaskModal() async {
-    final Task? newTask = await showModalBottomSheet<Task>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => const AddTaskModal(),
-    );
-
-    if (newTask != null) {
-      _addNewTask(newTask);
+      setState(() {
+        _userName = savedName;
+        _items = (savedItems != null && savedItems.isNotEmpty)
+            ? savedItems
+            : List<String>.from(defaultStarterItems);
+      });
+    } catch (e) {
+      setState(() {
+        _items = List<String>.from(defaultStarterItems);
+      });
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('CALENDAR & TASKS', style: TextStyle(fontWeight: FontWeight.w900)),
-        backgroundColor: Colors.white,
-        foregroundColor: Colors.black,
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _openAddTaskModal,
-        backgroundColor: const Color(0xFFFFCC00),
-        foregroundColor: Colors.black,
-        shape: const RoundedRectangleBorder(),
-        icon: const Icon(Icons.add),
-        label: const Text('ADD TASK', style: TextStyle(fontWeight: FontWeight.w900)),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(16.0),
-        children: [
-          Container(
-            padding: const EdgeInsets.all(16),
-            margin: const EdgeInsets.only(bottom: 16.0),
-            color: const Color(0xFFFFCC00),
-            child: Text(
-              'Halo, ${widget.userName}!\nKamu ingin belajar apa hari ini?',
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
-            ),
-          ),
-          ..._tasks.map(
-            (task) => Card(
-              margin: const EdgeInsets.only(bottom: 12.0),
-              elevation: 0,
-              shape: const RoundedRectangleBorder(),
-              child: ListTile(
-                title: Text(
-                  task.title,
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    decoration: task.isCompleted ? TextDecoration.lineThrough : null,
-                  ),
-                ),
-                subtitle: Text('Due: ${task.deadline}\n${task.description}'),
-                isThreeLine: true,
-                trailing: task.isCompleted
-                    ? const Icon(Icons.check_circle, color: Colors.green)
-                    : ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.black,
-                          foregroundColor: Colors.white,
-                          shape: const RoundedRectangleBorder(),
-                        ),
-                        onPressed: () async {
-                          final bool? isFinished = await Navigator.push<bool>(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => PomodoroScreen(task: task),
-                            ),
-                          );
+  Future<void> _saveUserName(String newName) async {
+    final cleanName = newName.trim();
+    if (cleanName.isEmpty) return;
 
-                          if (isFinished == true) {
-                            _markTaskCompleted(task.id);
-                          }
-                        },
-                        child: const Text('RUN TIMER', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900)),
-                      ),
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_userNameKey, cleanName);
+    } catch (_) {}
+
+    setState(() {
+      _userName = cleanName;
+    });
+
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Profile updated: Welcome, $cleanName!'),
+          backgroundColor: themeColor,
+          duration: const Duration(seconds: 2),
+        ),
+      );
+    }
+  }
+
+  Future<void> _addItem() async {
+    final String text = _itemInputController.text.trim();
+    if (text.isEmpty) return;
+
+    setState(() {
+      _items.add(text);
+    });
+
+    _itemInputController.clear();
+
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setStringList(_itemsKey, _items);
+    } catch (_) {}
+
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Added $itemNoun: "$text"'),
+          backgroundColor: themeColor,
+          duration: const Duration(seconds: 1),
+        ),
+      );
+    }
+  }
+
+  Future<void> _deleteItem(int index) async {
+    final String removedText = _items[index];
+
+    setState(() {
+      _items.removeAt(index);
+    });
+
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setStringList(_itemsKey, _items);
+    } catch (_) {}
+
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Deleted $itemNoun: "$removedText"'),
+          backgroundColor: const Color(0xFFEF4444),
+          duration: const Duration(seconds: 1),
+        ),
+      );
+    }
+  }
+
+  void _showChangeNameDialog() {
+    _nameInputController.text = _userName == 'Guest' ? '' : _userName;
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Text('Update Profile Name'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'This tests Week 14 Local Storage. Your app remembers this name even after you restart the phone emulator!',
+              style: TextStyle(fontSize: 12, color: Colors.black54),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _nameInputController,
+              decoration: const InputDecoration(
+                labelText: 'Your Name',
+                border: OutlineInputBorder(),
+                prefixIcon: Icon(Icons.person),
               ),
             ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(ctx);
+              _saveUserName(_nameInputController.text);
+            },
+            style: ElevatedButton.styleFrom(backgroundColor: themeColor, foregroundColor: Colors.white),
+            child: const Text('Save to Storage'),
           ),
         ],
       ),
     );
   }
-}
-
-class AddTaskModal extends StatefulWidget {
-  const AddTaskModal({super.key});
-
-  @override
-  State<AddTaskModal> createState() => _AddTaskModalState();
-}
-
-class _AddTaskModalState extends State<AddTaskModal> {
-  final _formKey = GlobalKey<FormState>();
-  
-  late final TextEditingController _titleController;
-  late final TextEditingController _descController;
-  late final TextEditingController _deadlineController;
-
-  @override
-  void initState() {
-    super.initState();
-    _titleController = TextEditingController();
-    _descController = TextEditingController();
-    _deadlineController = TextEditingController();
-  }
 
   @override
   void dispose() {
-    _titleController.dispose();
-    _descController.dispose();
-    _deadlineController.dispose();
+    _itemInputController.dispose();
+    _nameInputController.dispose();
     super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
-      child: Container(
-        color: Colors.white,
-        padding: const EdgeInsets.all(24.0),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Text('BUAT TUGAS BARU', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
-              const SizedBox(height: 16),
-              TextFormField(
-                controller: _titleController,
-                decoration: const InputDecoration(labelText: 'Judul Tugas', filled: true),
-                validator: (v) => (v == null || v.trim().isEmpty) ? 'Judul wajib diisi' : null,
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _descController,
-                decoration: const InputDecoration(labelText: 'Deskripsi Tugas', filled: true),
-                validator: (v) => (v == null || v.trim().isEmpty) ? 'Deskripsi wajib diisi' : null,
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _deadlineController,
-                decoration: const InputDecoration(labelText: 'Deadline', filled: true),
-                validator: (v) => (v == null || v.trim().isEmpty) ? 'Deadline wajib diisi' : null,
-              ),
-              const SizedBox(height: 20),
-              SizedBox(
-                width: double.infinity,
-                height: 50,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0055FF), foregroundColor: Colors.white),
-                  onPressed: () {
-                    if (_formKey.currentState!.validate()) {
-                      final newTask = Task(
-                        id: DateTime.now().millisecondsSinceEpoch.toString(),
-                        title: _titleController.text.trim(),
-                        description: _descController.text.trim(),
-                        deadline: _deadlineController.text.trim(),
-                      );
-                      Navigator.pop(context, newTask);
-                    }
-                  },
-                  child: const Text('SIMPAN TUGAS', style: TextStyle(fontWeight: FontWeight.w900)),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class PomodoroScreen extends StatefulWidget {
-  final Task task;
-
-  const PomodoroScreen({super.key, required this.task});
-
-  @override
-  State<PomodoroScreen> createState() => _PomodoroScreenState();
-}
-
-class _PomodoroScreenState extends State<PomodoroScreen> {
-  static const int _workDuration = 25 * 60;
-  Timer? _timer;
-  int _secondsRemaining = _workDuration;
-  bool _isRunning = false;
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    super.dispose();
-  }
-
-  void _toggleTimer() {
-    if (_isRunning) {
-      _stopTimer();
-    } else {
-      _startTimer();
-    }
-  }
-
-  void _startTimer() {
-    setState(() => _isRunning = true);
-    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (_secondsRemaining > 0) {
-        setState(() => _secondsRemaining--);
-      } else {
-        _stopTimer();
-      }
-    });
-  }
-
-  void _stopTimer() {
-    _timer?.cancel();
-    setState(() => _isRunning = false);
-  }
-
-  String _formatTime(int seconds) {
-    final mins = (seconds ~/ 60).toString().padLeft(2, '0');
-    final secs = (seconds % 60).toString().padLeft(2, '0');
-    return '$mins:$secs';
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: const Color(0xFFF7F2EC),
       appBar: AppBar(
-        title: const Text('POMODORO FOCUS', style: TextStyle(fontWeight: FontWeight.w900)),
-        backgroundColor: Colors.white,
-        foregroundColor: Colors.black,
+        title: Text(appTitle),
+        backgroundColor: themeColor,
+        foregroundColor: Colors.white,
+        elevation: 2,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.account_circle),
+            tooltip: 'Change Profile Name (Week 14)',
+            onPressed: _showChangeNameDialog,
+          ),
+        ],
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(24.0),
-        child: Column(
-          children: [
-            Text(widget.task.title, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
-            const SizedBox(height: 8),
-            Text(widget.task.description, style: const TextStyle(fontSize: 14)),
-            const Spacer(),
-            Container(
-              padding: const EdgeInsets.all(32),
-              color: const Color(0xFFFFCC00),
-              child: Text(
-                _formatTime(_secondsRemaining),
-                style: const TextStyle(fontSize: 64, fontWeight: FontWeight.w900),
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: themeColor.withOpacity(0.3), width: 1.5),
+                ),
+                child: Row(
+                  children: [
+                    CircleAvatar(
+                      backgroundColor: themeColor.withOpacity(0.15),
+                      foregroundColor: themeColor,
+                      child: const Icon(Icons.person),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Logged In: $_userName',
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.bold,
+                              color: Color(0xFF1E293B),
+                            ),
+                          ),
+                          const Text(
+                            'Saved in phone disk (Week 14 Local Storage)',
+                            style: TextStyle(fontSize: 11, color: Colors.black54),
+                          ),
+                        ],
+                      ),
+                    ),
+                    TextButton.icon(
+                      onPressed: _showChangeNameDialog,
+                      icon: const Icon(Icons.edit, size: 16),
+                      label: const Text('Edit', style: TextStyle(fontSize: 12)),
+                      style: TextButton.styleFrom(foregroundColor: themeColor),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            const Spacer(),
-            SizedBox(
-              width: double.infinity,
-              height: 54,
-              child: ElevatedButton(
-                style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0055FF), foregroundColor: Colors.white),
-                onPressed: _toggleTimer,
-                child: Text(_isRunning ? 'PAUSE' : 'START FOCUS', style: const TextStyle(fontWeight: FontWeight.w900)),
+              const SizedBox(height: 16),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _itemInputController,
+                        decoration: InputDecoration(
+                          hintText: inputHintText,
+                          prefixIcon: Icon(itemIcon, color: themeColor),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(8),
+                            borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+                          ),
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                        ),
+                        onSubmitted: (_) => _addItem(),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    ElevatedButton.icon(
+                      onPressed: _addItem,
+                      icon: const Icon(Icons.add, size: 18),
+                      label: Text('Add $itemNoun'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: themeColor,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              height: 54,
-              child: ElevatedButton(
-                style: ElevatedButton.styleFrom(backgroundColor: Colors.green, foregroundColor: Colors.white),
-                onPressed: () {
-                  Navigator.pop(context, true);
-                },
-                child: const Text('MARK AS DONE NOW', style: TextStyle(fontWeight: FontWeight.w900)),
+              const SizedBox(height: 16),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Active ${itemNoun}s (${_items.length})',
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF1E293B),
+                    ),
+                  ),
+                  Text(
+                    'Tap trash can to delete',
+                    style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                  ),
+                ],
               ),
-            ),
-          ],
+              const SizedBox(height: 8),
+              Expanded(
+                child: _items.isEmpty
+                    ? Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(itemIcon, size: 56, color: Colors.black26),
+                            const SizedBox(height: 12),
+                            Text(
+                              'No ${itemNoun.toLowerCase()}s in your list yet.',
+                              style: const TextStyle(fontSize: 15, color: Colors.black54),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Type above and tap "Add $itemNoun"',
+                              style: const TextStyle(fontSize: 12, color: Colors.black38),
+                            ),
+                          ],
+                        ),
+                      )
+                    : ListView.builder(
+                        itemCount: _items.length,
+                        itemBuilder: (context, index) {
+                          final item = _items[index];
+                          return Card(
+                            margin: const EdgeInsets.only(bottom: 8),
+                            elevation: 1,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: ListTile(
+                              leading: CircleAvatar(
+                                backgroundColor: themeColor.withOpacity(0.12),
+                                foregroundColor: themeColor,
+                                child: Icon(itemIcon, size: 20),
+                              ),
+                              title: Text(
+                                item,
+                                style: const TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w600,
+                                  color: Color(0xFF1E293B),
+                                ),
+                              ),
+                              subtitle: Text(
+                                '${itemNoun} #${index + 1}',
+                                style: const TextStyle(fontSize: 11, color: Colors.black45),
+                              ),
+                              trailing: IconButton(
+                                icon: const Icon(Icons.delete_outline, color: Color(0xFFEF4444)),
+                                tooltip: 'Delete this item',
+                                onPressed: () => _deleteItem(index),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+              ),
+            ],
+          ),
         ),
       ),
     );
